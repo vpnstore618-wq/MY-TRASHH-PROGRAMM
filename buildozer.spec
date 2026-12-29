@@ -5,10 +5,11 @@ package.name = diskanalyzerpro
 package.domain = com.diskanalyzer
 
 source.dir = .
-source.include_exts = py,png,jpg,kv,atlas,ttf,json
-version = 1.0
+source.include_exts = py,png,jpg,jpeg,kv,atlas,ttf,json,xml,txt
 
-requirements = python3,kivy
+version = 2.0.0
+
+requirements = python3,kivy,pyjnius
 
 orientation = portrait
 fullscreen = 0
@@ -18,6 +19,8 @@ android.minapi = 24
 android.ndk_api = 24
 android.ndk = 27c
 android.archs = arm64-v8a
+
+android.permissions = INTERNET
 
 p4a.bootstrap = sdl2
 p4a.branch = develop
