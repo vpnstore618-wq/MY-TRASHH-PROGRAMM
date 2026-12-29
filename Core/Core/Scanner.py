@@ -1,5 +1,6 @@
 import os
 import threading
+import heapq
 from collections import defaultdict
 
 
@@ -20,18 +21,25 @@ class DiskScanner:
             "total_size": 0,
             "errors": 0,
             "largest_files": [],
-            "categories": defaultdict(int),
+            "largest_folders": [],
+            "categories": {},
             "stopped": False
         }
+
+        categories = defaultdict(int)
+        folder_sizes = {}
+        largest = []
 
         extensions = {
             ".jpg": "Изображения",
             ".jpeg": "Изображения",
             ".png": "Изображения",
             ".webp": "Изображения",
+            ".gif": "Изображения",
             ".mp4": "Видео",
             ".mkv": "Видео",
             ".avi": "Видео",
+            ".mov": "Видео",
             ".mp3": "Музыка",
             ".wav": "Музыка",
             ".flac": "Музыка",
@@ -50,15 +58,18 @@ class DiskScanner:
 
         for current, dirs, filenames in os.walk(
             path,
+            topdown=False,
             onerror=handle_error
         ):
+
             if self.stop_event.is_set():
                 result["stopped"] = True
                 break
 
-            result["folders"] += len(dirs)
+            current_size = 0
 
             for filename in filenames:
+
                 if self.stop_event.is_set():
                     result["stopped"] = True
                     break
@@ -67,35 +78,55 @@ class DiskScanner:
 
                 try:
                     size = os.path.getsize(full_path)
-                    extension = os.path.splitext(filename)[1].lower()
 
                     result["files"] += 1
                     result["total_size"] += size
+                    current_size += size
+
+                    extension = os.path.splitext(
+                        filename
+                    )[1].lower()
 
                     category = extensions.get(
                         extension,
                         "Другие файлы"
                     )
 
-                    result["categories"][category] += size
+                    categories[category] += size
 
-                    result["largest_files"].append({
+                    item = {
                         "name": filename,
                         "path": full_path,
                         "size": size
-                    })
+                    }
 
-                    if len(result["largest_files"]) > 100:
-                        result["largest_files"].sort(
-                            key=lambda item: item["size"],
-                            reverse=True
+                    if len(largest) < 100:
+                        heapq.heappush(
+                            largest,
+                            (size, result["files"], item)
                         )
-                        result["largest_files"] = (
-                            result["largest_files"][:50]
+                    elif size > largest[0][0]:
+                        heapq.heapreplace(
+                            largest,
+                            (size, result["files"], item)
                         )
 
                 except OSError:
                     result["errors"] += 1
+
+            for directory in dirs:
+                folder_path = os.path.join(
+                    current,
+                    directory
+                )
+
+                current_size += folder_sizes.get(
+                    folder_path,
+                    0
+                )
+
+            folder_sizes[current] = current_size
+            result["folders"] += len(dirs)
 
             if on_progress:
                 on_progress(
@@ -104,11 +135,27 @@ class DiskScanner:
                     result["total_size"]
                 )
 
-        result["largest_files"].sort(
-            key=lambda item: item["size"],
-            reverse=True
-        )
+        result["largest_files"] = [
+            item[2]
+            for item in sorted(
+                largest,
+                reverse=True
+            )
+        ]
 
-        result["categories"] = dict(result["categories"])
+        result["largest_folders"] = [
+            {
+                "path": folder,
+                "name": os.path.basename(folder) or folder,
+                "size": size
+            }
+            for folder, size in sorted(
+                folder_sizes.items(),
+                key=lambda item: item[1],
+                reverse=True
+            )[:50]
+        ]
+
+        result["categories"] = dict(categories)
 
         return result
