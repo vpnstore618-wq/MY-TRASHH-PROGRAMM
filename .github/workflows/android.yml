@@ -23,10 +23,29 @@ jobs:
         run: |
           python3 -m pip install --user --upgrade buildozer cython
 
+      - name: Fix Build Tools selection
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          path = Path(android.__file__)
+          source = path.read_text()
+
+          old = "build_tools_versions.append(parse(version))"
+          new = 'if not any(tag in version.lower() for tag in ("rc", "preview", "beta", "alpha")):\n            build_tools_versions.append(parse(version))'
+
+          if old not in source:
+              raise SystemExit("Could not find Build Tools selection code")
+
+          path.write_text(source.replace(old, new, 1))
+          print("Stable Build Tools filter installed")
+          PY
+
       - name: Build APK
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-           buildozer android debug
+          buildozer android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
