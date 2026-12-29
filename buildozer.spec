@@ -16,7 +16,7 @@ fullscreen = 0
 android.permissions = READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,MANAGE_EXTERNAL_STORAGE
 
 android.api = 35
-android.minapi = 23
+android.minapi = 24
 android.ndk = 27c
 android.archs = arm64-v8a
 
