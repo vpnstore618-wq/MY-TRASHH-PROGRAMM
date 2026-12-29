@@ -19,24 +19,30 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip python3-venv autoconf libtool pkg-config zlib1g-dev libncurses5-dev libffi-dev libssl-dev
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Install Buildozer
         run: |
-          python3 -m pip install --user --upgrade buildozer cython
+          python -m pip install --upgrade pip
+          python -m pip install buildozer==1.6.0 cython==0.29.36
 
       - name: Fix Build Tools selection
         run: |
-          python3 - <<'PY'
+          python - <<'PY'
           from pathlib import Path
           import buildozer.targets.android as android
 
           path = Path(android.__file__)
           source = path.read_text()
 
-          old = "build_tools_versions.append(parse(version))"
-          new = 'if not any(tag in version.lower() for tag in ("rc", "preview", "beta", "alpha")):\n            build_tools_versions.append(parse(version))'
+          old = "            build_tools_versions.append(parse(version))"
+          new = '            if not any(tag in version.lower() for tag in ("rc", "preview", "beta", "alpha")):\n                build_tools_versions.append(parse(version))'
 
           if old not in source:
-              raise SystemExit("Could not find Build Tools selection code")
+              raise SystemExit("Build Tools selection code not found")
 
           path.write_text(source.replace(old, new, 1))
           print("Stable Build Tools filter installed")
@@ -44,11 +50,11 @@ jobs:
 
       - name: Build APK
         run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          buildozer android debug
+          buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: DiskAnalyzer-Pro-APK
           path: bin/*.apk
+          if-no-files-found: error
