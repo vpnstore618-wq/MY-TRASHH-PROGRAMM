@@ -20,7 +20,7 @@ android.minapi = 23
 android.ndk = 27c
 android.archs = arm64-v8a
 
-android.accept_sdk_license = False
+android.accept_sdk_license = True
 
 [buildozer]
 
